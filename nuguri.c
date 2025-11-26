@@ -1,10 +1,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+
+#ifdef _WIN32
+#include <conio.h>
+#include <windows.h>
+#define usleep(x) Sleep((x)/1000)
+#else
 #include <unistd.h>
 #include <termios.h>
 #include <fcntl.h>
-#include <time.h>
+#endif
 
 // 맵 및 게임 요소 정의 (수정된 부분)
 #define MAP_WIDTH 40  // 맵 너비를 40으로 변경
@@ -42,7 +49,9 @@ Coin coins[MAX_COINS];
 int coin_count = 0;
 
 // 터미널 설정
+#ifndef _WIN32
 struct termios orig_termios;
+#endif
 
 // 함수 선언
 void disable_raw_mode();
@@ -67,7 +76,11 @@ int main() {
 
     while (!game_over && stage < MAX_STAGES) {
         if (kbhit()) {
+#ifdef _WIN32
+            c = _getch();
+#else
             c = getchar();
+#endif
             if (c == 'q') {
                 game_over = 1;
                 continue;
@@ -109,13 +122,20 @@ int main() {
 
 
 // 터미널 Raw 모드 활성화/비활성화
-void disable_raw_mode() { tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios); }
+void disable_raw_mode() {
+#ifndef _WIN32
+    tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios);
+#endif
+}
+
 void enable_raw_mode() {
+#ifndef _WIN32
     tcgetattr(STDIN_FILENO, &orig_termios);
     atexit(disable_raw_mode);
     struct termios raw = orig_termios;
     raw.c_lflag &= ~(ECHO | ICANON);
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
+#endif
 }
 
 // 맵 파일 로드
@@ -300,6 +320,7 @@ void check_collisions() {
 
 // 비동기 키보드 입력 확인
 int kbhit() {
+#ifndef _WIN32
     struct termios oldt, newt;
     int ch;
     int oldf;
@@ -317,4 +338,7 @@ int kbhit() {
         return 1;
     }
     return 0;
+#else
+    return _kbhit();
+#endif
 }
