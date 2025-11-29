@@ -118,6 +118,45 @@ void enable_raw_mode() {
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
 }
 
+// map 파일을 읽어서, 스테이지별로 맵 크기를 저장하기 위한 공간
+stage_height = malloc(sizeof(int) * MAX_STAGES);
+stage_width  = malloc(sizeof(int) * MAX_STAGES);
+
+// map 파일을 읽어서, 각 스테이지별 크기를 측정하는 함수
+void measure_map(){
+    FILE* f = fopen("map.txt", "r");
+    if(!f){
+        perror("map.txt 파일을 열 수 없습니다.");
+        exit(1);
+    }
+    int height=0, width=0, s = 0;
+    char line[128];
+    // fgets는 EOF에 도달했을 때, I/O 에러가 발생했을 때, 빈 파일에 호출되었을 때에 NULL이 반환된다.
+    while(fgets(line, sizeof(line), f)){
+        if((line[0] == '\n' || line[0] == '\r') && height > 0){ // 한 스테이지를 다 읽고, 빈 줄에 도착했을 때(스테이지 구분) = 첫글자가 'r' 혹은 'n'이고, 스테이지의 첫줄이 아닐 때.
+            // 측정한 높이와 길이를 현재 스테이지에 맞게 높이 저장
+            stage_height[s] = height; 
+            stage_width[s] = width;   
+            height = 0; width = 0;
+            s++;
+            continue;
+        }
+        
+        int len = strcspn(line, "\n\r");
+        if (len > width)
+            width = len;
+        height++;
+    }
+    // EOF 도달 이후 while이 끝나면서 마지막 스테이지는 측정이 안됨
+    if (height > 0){
+        stage_height[s] = height;
+        stage_width[s] = width;
+    }
+    fclose(f);
+}
+
+
+
 // 맵 파일 로드
 void load_maps() {
     FILE *file = fopen("map.txt", "r");
@@ -125,6 +164,7 @@ void load_maps() {
         perror("map.txt 파일을 열 수 없습니다.");
         exit(1);
     }
+    
     int s = 0, r = 0;
     char line[MAP_WIDTH + 2]; // 버퍼 크기는 MAP_WIDTH에 따라 자동 조절됨
     while (s < MAX_STAGES && fgets(line, sizeof(line), file)) {
@@ -141,6 +181,8 @@ void load_maps() {
     }
     fclose(file);
 }
+
+
 
 
 // 현재 스테이지 초기화
