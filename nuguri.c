@@ -7,7 +7,8 @@
 #include <time.h>
 
 // 맵 및 게임 요소 정의 (수정된 부분)
-// define으로 선언된 정적 맵 크기 변수들 제거
+#define MAP_WIDTH 40  // 맵 너비를 40으로 변경
+#define MAP_HEIGHT 20
 #define MAX_STAGES 2
 #define MAX_ENEMIES 15 // 최대 적 개수 증가
 #define MAX_COINS 30   // 최대 코인 개수 증가
