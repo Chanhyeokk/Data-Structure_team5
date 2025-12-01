@@ -1,21 +1,36 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+
+#ifdef _WIN32
+#include <conio.h>
+#include <windows.h>
+#define usleep(x) Sleep((x)/1000)
+#else
 #include <unistd.h>
 #include <termios.h>
 #include <fcntl.h>
-#include <time.h>
+#endif
 
 // 맵 및 게임 요소 정의 (수정된 부분)
 // define으로 선언된 정적 맵 크기 변수들 제거
 #define MAX_STAGES 2
-#define MAX_ENEMIES 15 // 최대 적 개수 증가
-#define MAX_COINS 30   // 최대 코인 개수 증가
+#define MAX_ENEMIES 15
+#define MAX_COINS 30
 
-// 구조체 정의
+/*
+40번째 줄: 목숨 전역 변수 추가
+96번째 줄: while 조건 수정
+          (and조건에 목숨이 0 보다 많으면 계속 와알문 작동하도록 추가)
+139번째 줄: 목숨 출력
+237번째 줄: void check_collisions() 수정
+           (목숨 감소 + 소멸 시 게임 종료 + 스테이지 리셋)
+*/
+
 typedef struct {
     int x, y;
-    int dir; // 1: right, -1: left
+    int dir;
 } Enemy;
 
 typedef struct {
@@ -31,6 +46,7 @@ int* stage_width;
 int player_x, player_y;
 int stage = 0;
 int score = 0;
+int mogsum = 3; // 목숨(mogsum) = 3개
 
 
 // 플레이어 상태
@@ -38,14 +54,14 @@ int is_jumping = 0;
 int velocity_y = 0;
 int on_ladder = 0;
 
-// 게임 객체
 Enemy enemies[MAX_ENEMIES];
 int enemy_count = 0;
 Coin coins[MAX_COINS];
 int coin_count = 0;
 
-// 터미널 설정
+#ifndef _WIN32
 struct termios orig_termios;
+#endif
 
 // 함수 선언
 void measure_map(); 
@@ -63,6 +79,9 @@ int kbhit();
 int main() {
     srand(time(NULL));
 
+#ifdef _WIN32
+    system("cls");
+#else
     // 맵 길이 높이를 측정하기 전에, 스테이지 수만큼 메모리를 할당
     stage_height = (int*)malloc(sizeof(int) * MAX_STAGES);
     stage_width = (int*)malloc(sizeof(int) * MAX_STAGES);
@@ -70,35 +89,41 @@ int main() {
     measure_map();
 
     enable_raw_mode();
+#endif
+
+    printf("프로그램 시작됨!\n");
+
     load_maps();
     init_stage();
+
+    printf("게임 준비 완료! 아무 키나 누르면 시작!\n");
+    while (!kbhit()) {}
+#ifdef _WIN32
+    _getch();
+#else
+    getchar();
+#endif
 
     char c = '\0';
     int game_over = 0;
 
-    while (!game_over && stage < MAX_STAGES) {
+    while (!game_over && stage < MAX_STAGES && mogsum > 0) {
+
         if (kbhit()) {
+#ifdef _WIN32
+            c = _getch();
+#else
             c = getchar();
-            if (c == 'q') {
-                game_over = 1;
-                continue;
-            }
-            if (c == '\x1b') {
-                getchar(); // '['
-                switch (getchar()) {
-                    case 'A': c = 'w'; break; // Up
-                    case 'B': c = 's'; break; // Down
-                    case 'C': c = 'd'; break; // Right
-                    case 'D': c = 'a'; break; // Left
-                }
-            }
+#endif
         } else {
             c = '\0';
         }
 
+        if (c == 'q') break;
+
         update_game(c);
         draw_game();
-        usleep(90000);
+        usleep(80000);
 
         if (map[stage][player_y][player_x] == 'E') {
             stage++;
@@ -106,15 +131,16 @@ int main() {
             if (stage < MAX_STAGES) {
                 init_stage();
             } else {
-                game_over = 1;
-                printf("\x1b[2J\x1b[H");
-                printf("축하합니다! 모든 스테이지를 클리어했습니다!\n");
+                printf("축하합니다! 모든 스테이지 클리어했습니다!\n");
                 printf("최종 점수: %d\n", score);
+                break;
             }
         }
     }
 
+#ifndef _WIN32
     disable_raw_mode();
+#endif
     return 0;
 }
 
@@ -230,64 +256,62 @@ void init_stage() {
 
 // 게임 화면 그리기
 void draw_game() {
+#ifdef _WIN32
+    system("cls");
+#else
     printf("\x1b[2J\x1b[H");
+#endif
+
     printf("Stage: %d | Score: %d\n", stage + 1, score);
     printf("조작: ← → (이동), ↑ ↓ (사다리), Space (점프), q (종료)\n");
+    printf("목숨: %d\n", mogsum); // 목숨
 
     char display_map[stage_height[stage]][stage_width[stage] + 1];
     for(int y=0; y < stage_height[stage]; y++) {
         for(int x=0; x < stage_width[stage]; x++) {
             char cell = map[stage][y][x];
-            if (cell == 'S' || cell == 'X' || cell == 'C') {
-                display_map[y][x] = ' ';
-            } else {
-                display_map[y][x] = cell;
-            }
-        }
-    }
-    
-    for (int i = 0; i < coin_count; i++) {
-        if (!coins[i].collected) {
-            display_map[coins[i].y][coins[i].x] = 'C';
+            display_map[y][x] = (cell == 'S' || cell == 'X' || cell == 'C') ? ' ' : cell;
         }
     }
 
-    for (int i = 0; i < enemy_count; i++) {
-        display_map[enemies[i].y][enemies[i].x] = 'X';
-    }
+    for(int i=0; i<coin_count; i++)
+        if(!coins[i].collected)
+            display_map[coins[i].y][coins[i].x]='C';
 
-    display_map[player_y][player_x] = 'P';
+    for(int i=0; i<enemy_count; i++)
+        display_map[enemies[i].y][enemies[i].x]='X';
+
+    display_map[player_y][player_x]='P';
 
     for (int y = 0; y < stage_height[stage]; y++) {
         for(int x=0; x< stage_width[stage]; x++){
             printf("%c", display_map[y][x]);
-        }
         printf("\n");
     }
 }
 
-// 게임 상태 업데이트
-void update_game(char input) {
+
+void update_game(char input){
     move_player(input);
     move_enemies();
     check_collisions();
 }
 
-// 플레이어 이동 로직
-void move_player(char input) {
+
+void move_player(char input){
     int next_x = player_x, next_y = player_y;
     char floor_tile = (player_y + 1 < stage_height[stage]) ? map[stage][player_y + 1][player_x] : '#';
     char current_tile = map[stage][player_y][player_x];
 
-    on_ladder = (current_tile == 'H');
+    on_ladder = (current_tile=='H');
 
-    switch (input) {
+    switch(input){
         case 'a': next_x--; break;
         case 'd': next_x++; break;
         case 'w': if (on_ladder) next_y--; break;
         case 's': if (on_ladder && (player_y + 1 < stage_height[stage]) && map[stage][player_y + 1][player_x] != '#') next_y++; break;
         case ' ':
-            if (!is_jumping && (floor_tile == '#' || on_ladder)) {
+            if(!is_jumping && (floor_tile=='#' || on_ladder)){
                 is_jumping = 1;
                 velocity_y = -2;
             }
@@ -299,16 +323,37 @@ void move_player(char input) {
     if (on_ladder && (input == 'w' || input == 's')) {
         if(next_y >= 0 && next_y < stage_height[stage] && map[stage][next_y][player_x] != '#') {
             player_y = next_y;
-            is_jumping = 0;
-            velocity_y = 0;
+            is_jumping=0;
+            velocity_y=0;
         }
-    } 
-    else {
-        if (is_jumping) {
+    } else {
+        if(is_jumping){
             next_y = player_y + velocity_y;
-            if(next_y < 0) next_y = 0;
+            if(next_y<0) next_y=0;
             velocity_y++;
 
+            if(next_y<MAP_HEIGHT)
+                player_y = next_y;
+
+            if(map[stage][player_y+1][player_x]=='#'){
+                is_jumping=0;
+                velocity_y=0;
+            }
+        } else {
+            if(floor_tile!='#' && floor_tile!='H')
+                player_y++;
+        }
+    }
+}
+
+
+void move_enemies(){
+    for(int i=0;i<enemy_count;i++){
+        int nx=enemies[i].x+enemies[i].dir;
+        if(nx<0 || nx>=MAP_WIDTH || map[stage][enemies[i].y][nx]=='#')
+            enemies[i].dir*=-1;
+        else
+            enemies[i].x=nx;
             if (velocity_y < 0 && next_y < stage_height[stage] && map[stage][next_y][player_x] == '#') {
                 velocity_y = 0;
             } else if (next_y < stage_height[stage]) {
@@ -343,40 +388,55 @@ void move_enemies() {
     }
 }
 
-// 충돌 감지 로직
-void check_collisions() {
-    for (int i = 0; i < enemy_count; i++) {
-        if (player_x == enemies[i].x && player_y == enemies[i].y) {
-            score = (score > 50) ? score - 50 : 0;
+
+void check_collisions(){
+    for(int i=0;i<enemy_count;i++)
+        if(player_x==enemies[i].x && player_y==enemies[i].y){
+            mogsum--;
+            
+            if(mogsum <= 0) {
+                #ifdef _WIN32
+                    system("cls");
+                #else
+                    printf("\x1b[2J\x1b[H");
+                #endif
+                    printf("게임 종료\n");
+                    printf("점수: %d\n", score);
+                    exit(0);
+            }
+
             init_stage();
             return;
+
         }
-    }
-    for (int i = 0; i < coin_count; i++) {
-        if (!coins[i].collected && player_x == coins[i].x && player_y == coins[i].y) {
-            coins[i].collected = 1;
-            score += 20;
+
+    for(int i=0;i<coin_count;i++)
+        if(!coins[i].collected && player_x==coins[i].x && player_y==coins[i].y){
+            coins[i].collected=1;
+            score+=20;
         }
-    }
 }
 
-// 비동기 키보드 입력 확인
-int kbhit() {
-    struct termios oldt, newt;
-    int ch;
-    int oldf;
-    tcgetattr(STDIN_FILENO, &oldt);
-    newt = oldt;
-    newt.c_lflag &= ~(ICANON | ECHO);
-    tcsetattr(STDIN_FILENO, TCSANOW, &newt);
-    oldf = fcntl(STDIN_FILENO, F_GETFL, 0);
-    fcntl(STDIN_FILENO, F_SETFL, oldf | O_NONBLOCK);
-    ch = getchar();
-    tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
-    fcntl(STDIN_FILENO, F_SETFL, oldf);
-    if(ch != EOF) {
-        ungetc(ch, stdin);
+
+int kbhit(){
+#ifdef _WIN32
+    return _kbhit();
+#else
+    struct termios oldt,newt;
+    int ch,oldf;
+    tcgetattr(STDIN_FILENO,&oldt);
+    newt=oldt;
+    newt.c_lflag &= ~(ICANON|ECHO);
+    tcsetattr(STDIN_FILENO,TCSANOW,&newt);
+    oldf=fcntl(STDIN_FILENO,F_GETFL,0);
+    fcntl(STDIN_FILENO,F_SETFL,oldf|O_NONBLOCK);
+    ch=getchar();
+    tcsetattr(STDIN_FILENO,TCSANOW,&oldt);
+    fcntl(STDIN_FILENO,F_SETFL,oldf);
+    if(ch!=EOF){
+        ungetc(ch,stdin);
         return 1;
     }
     return 0;
+#endif
 }
