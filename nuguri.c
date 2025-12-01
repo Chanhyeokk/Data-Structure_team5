@@ -1,10 +1,16 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
+#include <string.h> 
+#include <time.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#include <conio.h>
+#else
 #include <unistd.h>
 #include <termios.h>
 #include <fcntl.h>
-#include <time.h>
+#endif
 
 // 맵 및 게임 요소 정의 (수정된 부분)
 #define MAP_WIDTH 40  // 맵 너비를 40으로 변경
@@ -42,7 +48,11 @@ Coin coins[MAX_COINS];
 int coin_count = 0;
 
 // 터미널 설정
+#ifdef _WIN32
+DWORD orig_console;
+#else
 struct termios orig_termios;
+#endif
 
 // 함수 선언
 void disable_raw_mode();
@@ -55,6 +65,8 @@ void move_player(char input);
 void move_enemies();
 void check_collisions();
 int kbhit();
+void clear_terminal();
+void sleep_time(int ms);
 
 int main() {
     srand(time(NULL));
@@ -87,7 +99,7 @@ int main() {
 
         update_game(c);
         draw_game();
-        usleep(90000);
+        sleep_time(90);
 
         if (map[stage][player_y][player_x] == 'E') {
             stage++;
@@ -96,7 +108,7 @@ int main() {
                 init_stage();
             } else {
                 game_over = 1;
-                printf("\x1b[2J\x1b[H");
+                clear_terminal();
                 printf("축하합니다! 모든 스테이지를 클리어했습니다!\n");
                 printf("최종 점수: %d\n", score);
             }
@@ -109,13 +121,30 @@ int main() {
 
 
 // 터미널 Raw 모드 활성화/비활성화
-void disable_raw_mode() { tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios); }
+void disable_raw_mode() {
+    #ifdef _WIN32
+    HANDLE console = GetStdHandle(STD_INPUT_HANDLE);
+    SetConsoleMode(console, &orig_console);
+    #else 
+    tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios);
+    #endif
+}
+
 void enable_raw_mode() {
+    #ifdef _WIN32
+    HANDLE console = GetStdHandle(STD_INPUT_HANDLE);
+    GetConsoleMode(console, &orig_console);
+    atexit(disable_raw_mode);
+    DWORD new_console = orig_console;
+    new_console &= ~(ENABLE_ECHO_INPUT | ENABLE_LINE_INPUT);
+    SetConsoleMode(console, &new_console);
+    #else
     tcgetattr(STDIN_FILENO, &orig_termios);
     atexit(disable_raw_mode);
     struct termios raw = orig_termios;
     raw.c_lflag &= ~(ECHO | ICANON);
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
+    #endif
 }
 
 // 맵 파일 로드
@@ -168,7 +197,7 @@ void init_stage() {
 
 // 게임 화면 그리기
 void draw_game() {
-    printf("\x1b[2J\x1b[H");
+    clear_terminal();
     printf("Stage: %d | Score: %d\n", stage + 1, score);
     printf("조작: ← → (이동), ↑ ↓ (사다리), Space (점프), q (종료)\n");
 
@@ -297,9 +326,30 @@ void check_collisions() {
         }
     }
 }
+//화면 클리어
+void clear_terminal(){
+    #ifdef _WIN32
+        system("cls");
+    #else
+        printf("\x1b[2J\x1b[H");
+    #endif
+}
+
+//대기 시간
+void sleep_time(int ms){
+    #ifdef _WIN32
+        Sleep(ms); 
+    #else
+        usleep(ms * 1000);
+    #endif
+}
 
 // 비동기 키보드 입력 확인
 int kbhit() {
+    #ifdef _WIN32
+        return _kbhit();
+    
+    #else
     struct termios oldt, newt;
     int ch;
     int oldf;
@@ -317,4 +367,6 @@ int kbhit() {
         return 1;
     }
     return 0;
+
+    #endif
 }
