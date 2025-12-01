@@ -70,6 +70,7 @@ void sleep_time(int ms);
 void title();
 void gameover();
 void gotoxy(int x, int y);
+void gameclear();
 
 int main() {
     title();
@@ -104,7 +105,7 @@ int main() {
         update_game(c);
         draw_game();
         sleep_time(90);
-
+        
         if (map[stage][player_y][player_x] == 'E') {
             stage++;
             score += 100;
@@ -112,9 +113,7 @@ int main() {
                 init_stage();
             } else {
                 game_over = 1;
-                clear_terminal();
-                printf("축하합니다! 모든 스테이지를 클리어했습니다!\n");
-                printf("최종 점수: %d\n", score);
+                gameclear();
             }
         }
     }
@@ -427,5 +426,15 @@ void gameover(){
 }
 
 void gameclear(){
-
+    clear_terminal();
+    printf("\n            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃              GAME CLEAR!!!            ┃");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃               축하합니다!             ┃");
+	printf("\n            ┃    모든 스테이지를 클리어했습니다!    ┃");
+	printf("\n            ┃               최종 점수 : %d           ┃", score);
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
 }
