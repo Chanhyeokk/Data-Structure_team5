@@ -19,6 +19,15 @@
 #define MAX_ENEMIES 15
 #define MAX_COINS 30
 
+/*
+40번째 줄: 목숨 전역 변수 추가
+96번째 줄: while 조건 수정
+          (and조건에 목숨이 0 보다 많으면 계속 와알문 작동하도록 추가)
+139번째 줄: 목숨 출력
+237번째 줄: void check_collisions() 수정
+           (목숨 감소 + 소멸 시 게임 종료 + 스테이지 리셋)
+*/
+
 typedef struct {
     int x, y;
     int dir;
@@ -33,6 +42,7 @@ char map[MAX_STAGES][MAP_HEIGHT][MAP_WIDTH + 1];
 int player_x, player_y;
 int stage = 0;
 int score = 0;
+int mogsum = 3; // 목숨(mogsum) = 3개
 
 int is_jumping = 0;
 int velocity_y = 0;
@@ -83,7 +93,7 @@ int main() {
     char c = '\0';
     int game_over = 0;
 
-    while (!game_over && stage < MAX_STAGES) {
+    while (!game_over && stage < MAX_STAGES && mogsum > 0) {
 
         if (kbhit()) {
 #ifdef _WIN32
@@ -130,6 +140,7 @@ void draw_game() {
 
     printf("Stage: %d | Score: %d\n", stage + 1, score);
     printf("조작: ← → (이동), ↑ ↓ (사다리), Space (점프), q (종료)\n");
+    printf("목숨: %d\n", mogsum); // 목숨
 
     char display_map[MAP_HEIGHT][MAP_WIDTH + 1];
 
@@ -228,9 +239,22 @@ void move_enemies(){
 void check_collisions(){
     for(int i=0;i<enemy_count;i++)
         if(player_x==enemies[i].x && player_y==enemies[i].y){
-            score = (score>50)? score-50:0;
+            mogsum--;
+            
+            if(mogsum <= 0) {
+                #ifdef _WIN32
+                    system("cls");
+                #else
+                    printf("\x1b[2J\x1b[H");
+                #endif
+                    printf("게임 종료\n");
+                    printf("점수: %d\n", score);
+                    exit(0);
+            }
+
             init_stage();
             return;
+
         }
 
     for(int i=0;i<coin_count;i++)
