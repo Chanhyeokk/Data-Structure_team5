@@ -67,8 +67,10 @@ void check_collisions();
 int kbhit();
 void clear_terminal();
 void sleep_time(int ms);
+void title();
 
 int main() {
+    title();
     srand(time(NULL));
     enable_raw_mode();
     load_maps();
@@ -369,4 +371,17 @@ int kbhit() {
     return 0;
 
     #endif
+}
+
+void title(){
+    printf("\n\n");
+	printf("\n            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
+	printf("\n            ┃                            ┃");
+	printf("\n            ┃         Nuguri game        ┃");
+	printf("\n            ┃                            ┃");
+	printf("\n            ┃                            ┃");
+	printf("\n            ┃    Press enter to start    ┃");
+	printf("\n            ┃                            ┃");
+	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
+    getchar();
 }
