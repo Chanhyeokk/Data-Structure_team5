@@ -13,6 +13,12 @@
 #include <fcntl.h>
 #endif
 
+#ifdef _WIN32
+#include <windows.h> //windiw api
+#include <conio.h>  // window kbhit
+#else
+struct termios orig_termios;
+#endif
 // 맵 및 게임 요소 정의 (수정된 부분)
 // define으로 선언된 정적 맵 크기 변수들 제거
 #define MAX_STAGES 2
@@ -65,6 +71,12 @@ void update_game(char input);
 void move_player(char input);
 void move_enemies();
 void check_collisions();
+void play_sound(int type);
+// type 0 : enemy collision
+// type 1 : coin collect
+// type 2 : stage clear
+// type 3 : jump
+void platform_sleep(int milliseconds);
 int kbhit();
 
 int main() {
@@ -112,9 +124,10 @@ int main() {
 
         update_game(c);
         draw_game();
-        usleep(80000);
+        platform_sleep(90);  //usleep(90000);
 
         if (map[stage][player_y][player_x] == 'E') {
+            play_sound(2);
             stage++;
             score += 100;
             if (stage < MAX_STAGES) {
@@ -133,16 +146,17 @@ int main() {
     return 0;
 }
 
-
 // 터미널 Raw 모드 활성화/비활성화
 #ifndef _WIN32
 void disable_raw_mode() { tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios); }
 void enable_raw_mode() {
+    #ifdef _WIN32
     tcgetattr(STDIN_FILENO, &orig_termios);
     atexit(disable_raw_mode);
     struct termios raw = orig_termios;
     raw.c_lflag &= ~(ECHO | ICANON);
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
+    #endif
 }
 #endif
 
@@ -305,6 +319,7 @@ void move_player(char input){
             if(!is_jumping && (floor_tile=='#' || on_ladder)){
                 is_jumping = 1;
                 velocity_y = -2;
+                play_sound(3);
             }
             break;
     }
@@ -349,6 +364,12 @@ void move_enemies() {
     }
 }
 
+// 충돌 감지 로직
+void check_collisions() {
+    for (int i = 0; i < enemy_count; i++) {
+        if (player_x == enemies[i].x && player_y == enemies[i].y) {
+            score = (score > 50) ? score - 50 : 0;
+            play_sound(0)
 
 
 void check_collisions(){
@@ -371,6 +392,12 @@ void check_collisions(){
             return;
 
         }
+    }
+    for (int i = 0; i < coin_count; i++) {
+        if (!coins[i].collected && player_x == coins[i].x && player_y == coins[i].y) {
+            coins[i].collected = 1;
+            score += 20;
+            play_sound(1);
 
     for(int i=0;i<coin_count;i++)
         if(!coins[i].collected && player_x==coins[i].x && player_y==coins[i].y){
@@ -401,4 +428,47 @@ int kbhit(){
     }
     return 0;
 #endif
+}
+
+
+
+void platform_sleep(int milliseconds){
+    #ifdef _WIN32
+    Sleep(milliseconds); //win -> ms 당위
+    #else
+    usleep(milliseconds * 1000); // linux/mac 마이크로초 단위
+    #endif
+}
+
+void play_sound(int type){
+    // os 구분 처리
+    // win -> beep()
+    // mac/linux -> terminal or system('afplay')
+    int freq = 0;
+    int duration = 0;
+
+    switch (type)
+    {
+    case 0:
+        freq = 200; duration =150; 
+        break;
+    case 1:
+        freq = 700; duration =50; 
+        break;
+    case 2:
+        freq = 800; duration =100; 
+        break;
+    case 3:
+        freq = 500; duration =30; 
+        break;
+    default:
+        return;
+    }
+
+    #ifdef _WIN32
+    Beep(freq, duration);
+    #else
+    printf("\a");
+    fflush(stdout);
+    #endif
 }
