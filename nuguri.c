@@ -82,14 +82,14 @@ int main() {
 #ifdef _WIN32
     system("cls");
 #else
-    // 맵 길이 높이를 측정하기 전에, 스테이지 수만큼 메모리를 할당
-    stage_height = (int*)malloc(sizeof(int) * MAX_STAGES);
-    stage_width = (int*)malloc(sizeof(int) * MAX_STAGES);
-    // 맵 길이를 측정함
     measure_map();
 
     enable_raw_mode();
 #endif
+    // 맵 길이 높이를 측정하기 전에, 스테이지 수만큼 메모리를 할당
+    stage_height = (int*)malloc(sizeof(int) * MAX_STAGES);
+    stage_width = (int*)malloc(sizeof(int) * MAX_STAGES);
+    // 맵 길이를 측정함
 
     printf("프로그램 시작됨!\n");
 
@@ -375,18 +375,6 @@ void move_enemies(){
     if (player_y >= stage_height[stage]) init_stage();
 }
 
-
-// 적 이동 로직
-void move_enemies() {
-    for (int i = 0; i < enemy_count; i++) {
-        int next_x = enemies[i].x + enemies[i].dir;
-        if (next_x < 0 || next_x >= stage_width[stage] || map[stage][enemies[i].y][next_x] == '#' || (enemies[i].y + 1 < stage_height[stage] && map[stage][enemies[i].y + 1][next_x] == ' ')) {
-            enemies[i].dir *= -1;
-        } else {
-            enemies[i].x = next_x;
-        }
-    }
-}
 
 
 void check_collisions(){
