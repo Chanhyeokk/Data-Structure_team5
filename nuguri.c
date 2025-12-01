@@ -68,6 +68,7 @@ int kbhit();
 void clear_terminal();
 void sleep_time(int ms);
 void title();
+void gameover();
 
 int main() {
     title();
@@ -317,6 +318,7 @@ void check_collisions() {
     for (int i = 0; i < enemy_count; i++) {
         if (player_x == enemies[i].x && player_y == enemies[i].y) {
             score = (score > 50) ? score - 50 : 0;
+            gameover();
             init_stage();
             return;
         }
@@ -384,4 +386,29 @@ void title(){
 	printf("\n            ┃                            ┃");
 	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
     getchar();
+}
+
+void gameover(){
+    char c; //재도전, 종료 선택
+    clear_terminal();
+    disable_raw_mode();
+    printf("GAME OVER\n");
+    printf("생멱력을 모두 소진하였습니다.\n");
+    printf("점수 : %d\n", score);
+    printf("다시 도전하시겠습니까?(y/n) : ");
+    while(1){
+        scanf("%c", &c);
+        if(c == 'y' || c == 'Y'){
+            enable_raw_mode();
+            return;
+        }
+        else if (c == 'n' || c == 'n'){
+            exit(0);
+        }
+        else continue;
+    }
+}
+
+void gameclear(){
+
 }
