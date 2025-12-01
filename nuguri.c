@@ -19,15 +19,6 @@
 #define MAX_ENEMIES 15
 #define MAX_COINS 30
 
-/*
-40번째 줄: 목숨 전역 변수 추가
-96번째 줄: while 조건 수정
-          (and조건에 목숨이 0 보다 많으면 계속 와알문 작동하도록 추가)
-139번째 줄: 목숨 출력
-237번째 줄: void check_collisions() 수정
-           (목숨 감소 + 소멸 시 게임 종료 + 스테이지 리셋)
-*/
-
 typedef struct {
     int x, y;
     int dir;
@@ -82,15 +73,13 @@ int main() {
 #ifdef _WIN32
     system("cls");
 #else
-    measure_map();
-
     enable_raw_mode();
 #endif
     // 맵 길이 높이를 측정하기 전에, 스테이지 수만큼 메모리를 할당
     stage_height = (int*)malloc(sizeof(int) * MAX_STAGES);
     stage_width = (int*)malloc(sizeof(int) * MAX_STAGES);
     // 맵 길이를 측정함
-
+    measure_map();
     printf("프로그램 시작됨!\n");
 
     load_maps();
@@ -287,6 +276,7 @@ void draw_game() {
         for(int x=0; x< stage_width[stage]; x++){
             printf("%c", display_map[y][x]);
         printf("\n");
+        }
     }
 }
 
@@ -332,7 +322,7 @@ void move_player(char input){
             if(next_y<0) next_y=0;
             velocity_y++;
 
-            if(next_y<MAP_HEIGHT)
+            if(next_y<stage_height[stage])
                 player_y = next_y;
 
             if(map[stage][player_y+1][player_x]=='#'){
@@ -347,32 +337,15 @@ void move_player(char input){
 }
 
 
-void move_enemies(){
-    for(int i=0;i<enemy_count;i++){
-        int nx=enemies[i].x+enemies[i].dir;
-        if(nx<0 || nx>=MAP_WIDTH || map[stage][enemies[i].y][nx]=='#')
-            enemies[i].dir*=-1;
-        else
-            enemies[i].x=nx;
-            if (velocity_y < 0 && next_y < stage_height[stage] && map[stage][next_y][player_x] == '#') {
-                velocity_y = 0;
-            } else if (next_y < stage_height[stage]) {
-                player_y = next_y;
-            }
-            
-            if ((player_y + 1 < stage_height[stage]) && map[stage][player_y + 1][player_x] == '#') {
-                is_jumping = 0;
-                velocity_y = 0;
-            }
+void move_enemies() {
+    for (int i = 0; i < enemy_count; i++) {
+        int next_x = enemies[i].x + enemies[i].dir;
+        if (next_x < 0 || next_x >= stage_width[stage] || map[stage][enemies[i].y][next_x] == '#' || (enemies[i].y + 1 < stage_height[stage] && map[stage][enemies[i].y + 1][next_x] == ' ')) {
+            enemies[i].dir *= -1;
         } else {
-            if (floor_tile != '#' && floor_tile != 'H') {
-                 if (player_y + 1 < stage_height[stage]) player_y++;
-                 else init_stage();
-            }
+            enemies[i].x = next_x;
         }
     }
-    
-    if (player_y >= stage_height[stage]) init_stage();
 }
 
 
