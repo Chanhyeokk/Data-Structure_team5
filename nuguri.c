@@ -54,6 +54,11 @@ void update_game(char input);
 void move_player(char input);
 void move_enemies();
 void check_collisions();
+void play_sound(int type);
+// type 0 : enemy collision
+// type 1 : coin collect
+// type 2 : stage clear
+// type 3 : jump
 int kbhit();
 
 int main() {
@@ -359,4 +364,15 @@ int kbhit() {
         return 1;
     }
     return 0;
+}
+
+
+
+
+
+
+void play_sound(int type){
+    // os 구분 처리
+    // win -> beep()
+    // mac/linux -> terminal or system('afplay')
 }
