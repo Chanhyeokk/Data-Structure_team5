@@ -69,6 +69,7 @@ void clear_terminal();
 void sleep_time(int ms);
 void title();
 void gameover();
+void gotoxy(int x, int y);
 
 int main() {
     title();
@@ -318,7 +319,6 @@ void check_collisions() {
     for (int i = 0; i < enemy_count; i++) {
         if (player_x == enemies[i].x && player_y == enemies[i].y) {
             score = (score > 50) ? score - 50 : 0;
-            gameover();
             init_stage();
             return;
         }
@@ -388,24 +388,41 @@ void title(){
     getchar();
 }
 
+void gotoxy(int x, int y) {
+#ifdef _WIN32
+    HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);
+    COORD position = {x - 1, y-1};
+    SetConsoleCursorPosition(console, position);
+#else
+    printf("\033[%d;%dH", y, x);
+#endif
+}
+
 void gameover(){
     char c; //재도전, 종료 선택
+    while(1){
     clear_terminal();
     disable_raw_mode();
-    printf("GAME OVER\n");
-    printf("생멱력을 모두 소진하였습니다.\n");
-    printf("점수 : %d\n", score);
-    printf("다시 도전하시겠습니까?(y/n) : ");
-    while(1){
-        scanf("%c", &c);
-        if(c == 'y' || c == 'Y'){
-            enable_raw_mode();
-            return;
-        }
-        else if (c == 'n' || c == 'n'){
-            exit(0);
-        }
-        else continue;
+    printf("\n            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃               GAME OVER               ┃");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃      생명력을 모두 소진하였습니다.    ┃");
+	printf("\n            ┃                       점수 : %d        ┃", score);
+	printf("\n            ┃     다시 도전하시겠습니까?(y/n) :     ┃");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
+    gotoxy(49,9);
+    scanf("%c", &c);
+    if(c == 'y' || c == 'Y'){
+        enable_raw_mode();
+        return;
+    }
+    else if (c == 'n' || c == 'n'){
+        exit(0);
+    }
+    else continue;
     }
 }
 
