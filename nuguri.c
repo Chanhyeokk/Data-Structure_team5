@@ -13,8 +13,8 @@
 #include <fcntl.h>
 #endif
 
-#define MAP_WIDTH 40
-#define MAP_HEIGHT 20
+// 맵 및 게임 요소 정의 (수정된 부분)
+// define으로 선언된 정적 맵 크기 변수들 제거
 #define MAX_STAGES 2
 #define MAX_ENEMIES 15
 #define MAX_COINS 30
@@ -38,12 +38,18 @@ typedef struct {
     int collected;
 } Coin;
 
-char map[MAX_STAGES][MAP_HEIGHT][MAP_WIDTH + 1];
+// 전역 변수
+char*** map; // 3차원 맵 포인터
+int* stage_height; // 각 스테이지 높이와 길이 저장
+int* stage_width; 
+
 int player_x, player_y;
 int stage = 0;
 int score = 0;
 int mogsum = 3; // 목숨(mogsum) = 3개
 
+
+// 플레이어 상태
 int is_jumping = 0;
 int velocity_y = 0;
 int on_ladder = 0;
@@ -57,6 +63,8 @@ int coin_count = 0;
 struct termios orig_termios;
 #endif
 
+// 함수 선언
+void measure_map(); 
 void disable_raw_mode();
 void enable_raw_mode();
 void load_maps();
@@ -74,6 +82,12 @@ int main() {
 #ifdef _WIN32
     system("cls");
 #else
+    // 맵 길이 높이를 측정하기 전에, 스테이지 수만큼 메모리를 할당
+    stage_height = (int*)malloc(sizeof(int) * MAX_STAGES);
+    stage_width = (int*)malloc(sizeof(int) * MAX_STAGES);
+    // 맵 길이를 측정함
+    measure_map();
+
     enable_raw_mode();
 #endif
 
@@ -131,6 +145,116 @@ int main() {
 }
 
 
+// 터미널 Raw 모드 활성화/비활성화
+void disable_raw_mode() { tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios); }
+void enable_raw_mode() {
+    tcgetattr(STDIN_FILENO, &orig_termios);
+    atexit(disable_raw_mode);
+    struct termios raw = orig_termios;
+    raw.c_lflag &= ~(ECHO | ICANON);
+    tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
+}
+
+
+// map 파일을 읽어서, 각 스테이지별 크기를 측정하는 함수
+void measure_map(){
+    FILE* f = fopen("map.txt", "r");
+    if(!f){
+        perror("map.txt 파일을 열 수 없습니다.");
+        exit(1);
+    }
+    int height=0, width=0, s = 0;
+    char line[128];
+    // fgets는 EOF에 도달했을 때, I/O 에러가 발생했을 때, 빈 파일에 호출되었을 때에 NULL이 반환된다.
+    while(fgets(line, sizeof(line), f)){
+        if((line[0] == '\n' || line[0] == '\r') && height > 0){ // 한 스테이지를 다 읽고, 빈 줄에 도착했을 때(스테이지 구분) = 첫글자가 'r' 혹은 'n'이고, 스테이지의 첫줄이 아닐 때.
+            // 측정한 높이와 길이를 현재 스테이지에 맞게 높이 저장
+            stage_height[s] = height; 
+            stage_width[s] = width;   
+            height = 0; width = 0;
+            s++;
+            continue;
+        }
+        
+        int len = strcspn(line, "\n\r");
+        if (len > width)
+            width = len;
+        height++;
+    }
+    // EOF 도달 이후 while이 끝나면서 마지막 스테이지는 측정이 안됨
+    if (height > 0){
+        stage_height[s] = height;
+        stage_width[s] = width;
+    }
+    fclose(f);
+}
+
+// 맵 읽어오는 함수
+void load_maps() {
+
+    map = (char ***)malloc(sizeof(char**) * MAX_STAGES);
+
+    for (int s = 0; s < MAX_STAGES; s++) {
+        map[s] = (char **)malloc(sizeof(char*) * stage_height[s]);
+
+        for (int r = 0; r < stage_height[s]; r++) {
+            map[s][r] = (char *)malloc(stage_width[s] + 1);
+        }
+    }
+
+    FILE *f = fopen("map.txt", "r");
+    if (!f) {
+        perror("파일 열기 실패");
+        exit(1);
+    }
+
+    char line[128];
+    int s = 0, r = 0;
+
+    while (fgets(line, sizeof(line), f)) {
+        if((line[0] == '\n' || line[0] == '\r') && r > 0){
+            s++;
+            r = 0;
+            continue;
+        }
+        
+        if (r < stage_height[s]) {
+            line[strcspn(line, "\n\r")] = 0;
+            strncpy(map[s][r], line, stage_width[s]);
+            map[s][r][stage_width[s]] = '\0';
+            r++;
+        }
+    }
+
+    fclose(f);
+}
+
+
+
+// 현재 스테이지 초기화
+void init_stage() {
+    enemy_count = 0;
+    coin_count = 0;
+    is_jumping = 0;
+    velocity_y = 0;
+
+    for (int y = 0; y < stage_height[stage]; y++) {
+        for (int x = 0; x < stage_width[stage]; x++) {
+            char cell = map[stage][y][x];
+            if (cell == 'S') {
+                player_x = x;
+                player_y = y;
+            } else if (cell == 'X' && enemy_count < MAX_ENEMIES) {
+                enemies[enemy_count] = (Enemy){x, y, (rand() % 2) * 2 - 1};
+                enemy_count++;
+            } else if (cell == 'C' && coin_count < MAX_COINS) {
+                coins[coin_count++] = (Coin){x, y, 0};
+            }
+        }
+    }
+}
+
+// 게임 화면 그리기
 void draw_game() {
 #ifdef _WIN32
     system("cls");
@@ -142,10 +266,9 @@ void draw_game() {
     printf("조작: ← → (이동), ↑ ↓ (사다리), Space (점프), q (종료)\n");
     printf("목숨: %d\n", mogsum); // 목숨
 
-    char display_map[MAP_HEIGHT][MAP_WIDTH + 1];
-
-    for(int y=0; y<MAP_HEIGHT; y++){
-        for(int x=0; x<MAP_WIDTH; x++){
+    char display_map[stage_height[stage]][stage_width[stage] + 1];
+    for(int y=0; y < stage_height[stage]; y++) {
+        for(int x=0; x < stage_width[stage]; x++) {
             char cell = map[stage][y][x];
             display_map[y][x] = (cell == 'S' || cell == 'X' || cell == 'C') ? ' ' : cell;
         }
@@ -160,8 +283,8 @@ void draw_game() {
 
     display_map[player_y][player_x]='P';
 
-    for(int y=0; y<MAP_HEIGHT; y++){
-        for(int x=0; x<MAP_WIDTH; x++)
+    for (int y = 0; y < stage_height[stage]; y++) {
+        for(int x=0; x< stage_width[stage]; x++){
             printf("%c", display_map[y][x]);
         printf("\n");
     }
@@ -177,7 +300,7 @@ void update_game(char input){
 
 void move_player(char input){
     int next_x = player_x, next_y = player_y;
-    char floor_tile = (player_y+1 < MAP_HEIGHT)? map[stage][player_y+1][player_x] : '#';
+    char floor_tile = (player_y + 1 < stage_height[stage]) ? map[stage][player_y + 1][player_x] : '#';
     char current_tile = map[stage][player_y][player_x];
 
     on_ladder = (current_tile=='H');
@@ -185,8 +308,8 @@ void move_player(char input){
     switch(input){
         case 'a': next_x--; break;
         case 'd': next_x++; break;
-        case 'w': if(on_ladder) next_y--; break;
-        case 's': if(on_ladder && map[stage][player_y+1][player_x]!='#') next_y++; break;
+        case 'w': if (on_ladder) next_y--; break;
+        case 's': if (on_ladder && (player_y + 1 < stage_height[stage]) && map[stage][player_y + 1][player_x] != '#') next_y++; break;
         case ' ':
             if(!is_jumping && (floor_tile=='#' || on_ladder)){
                 is_jumping = 1;
@@ -195,11 +318,10 @@ void move_player(char input){
             break;
     }
 
-    if(next_x>=0 && next_x<MAP_WIDTH && map[stage][player_y][next_x]!='#')
-        player_x = next_x;
-
-    if(on_ladder && (input=='w' || input=='s')){
-        if(next_y>=0 && next_y<MAP_HEIGHT && map[stage][next_y][player_x]!='#'){
+    if (next_x >= 0 && next_x < stage_width[stage] && map[stage][player_y][next_x] != '#') player_x = next_x;
+    
+    if (on_ladder && (input == 'w' || input == 's')) {
+        if(next_y >= 0 && next_y < stage_height[stage] && map[stage][next_y][player_x] != '#') {
             player_y = next_y;
             is_jumping=0;
             velocity_y=0;
@@ -232,6 +354,37 @@ void move_enemies(){
             enemies[i].dir*=-1;
         else
             enemies[i].x=nx;
+            if (velocity_y < 0 && next_y < stage_height[stage] && map[stage][next_y][player_x] == '#') {
+                velocity_y = 0;
+            } else if (next_y < stage_height[stage]) {
+                player_y = next_y;
+            }
+            
+            if ((player_y + 1 < stage_height[stage]) && map[stage][player_y + 1][player_x] == '#') {
+                is_jumping = 0;
+                velocity_y = 0;
+            }
+        } else {
+            if (floor_tile != '#' && floor_tile != 'H') {
+                 if (player_y + 1 < stage_height[stage]) player_y++;
+                 else init_stage();
+            }
+        }
+    }
+    
+    if (player_y >= stage_height[stage]) init_stage();
+}
+
+
+// 적 이동 로직
+void move_enemies() {
+    for (int i = 0; i < enemy_count; i++) {
+        int next_x = enemies[i].x + enemies[i].dir;
+        if (next_x < 0 || next_x >= stage_width[stage] || map[stage][enemies[i].y][next_x] == '#' || (enemies[i].y + 1 < stage_height[stage] && map[stage][enemies[i].y + 1][next_x] == ' ')) {
+            enemies[i].dir *= -1;
+        } else {
+            enemies[i].x = next_x;
+        }
     }
 }
 
