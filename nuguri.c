@@ -135,6 +135,7 @@ int main() {
 
 
 // 터미널 Raw 모드 활성화/비활성화
+#ifndef _WIN32
 void disable_raw_mode() { tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios); }
 void enable_raw_mode() {
     tcgetattr(STDIN_FILENO, &orig_termios);
@@ -143,7 +144,7 @@ void enable_raw_mode() {
     raw.c_lflag &= ~(ECHO | ICANON);
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
 }
-
+#endif
 
 // map 파일을 읽어서, 각 스테이지별 크기를 측정하는 함수
 void measure_map(){
@@ -275,8 +276,8 @@ void draw_game() {
     for (int y = 0; y < stage_height[stage]; y++) {
         for(int x=0; x< stage_width[stage]; x++){
             printf("%c", display_map[y][x]);
-        printf("\n");
         }
+        printf("\n");
     }
 }
 
