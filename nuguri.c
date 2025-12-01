@@ -48,9 +48,7 @@ Coin coins[MAX_COINS];
 int coin_count = 0;
 
 // 터미널 설정
-#ifdef _WIN32
-DWORD orig_console;
-#else
+#ifndef _WIN32
 struct termios orig_termios;
 #endif
 
@@ -65,6 +63,7 @@ void move_player(char input);
 void move_enemies();
 void check_collisions();
 int kbhit();
+int getch();
 void clear_terminal();
 void sleep_time(int ms);
 void title();
@@ -84,14 +83,14 @@ int main() {
 
     while (!game_over && stage < MAX_STAGES) {
         if (kbhit()) {
-            c = getchar();
+            c = getch(); //getchar 윈도우, 리눅스 분리
             if (c == 'q') {
                 game_over = 1;
                 continue;
             }
             if (c == '\x1b') {
-                getchar(); // '['
-                switch (getchar()) {
+                getch(); // '['
+                switch (getch()) {
                     case 'A': c = 'w'; break; // Up
                     case 'B': c = 's'; break; // Down
                     case 'C': c = 'd'; break; // Right
@@ -125,23 +124,13 @@ int main() {
 
 // 터미널 Raw 모드 활성화/비활성화
 void disable_raw_mode() {
-    #ifdef _WIN32
-    HANDLE console = GetStdHandle(STD_INPUT_HANDLE);
-    SetConsoleMode(console, &orig_console);
-    #else 
+    #ifndef _WIN32 
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios);
     #endif
 }
 
 void enable_raw_mode() {
-    #ifdef _WIN32
-    HANDLE console = GetStdHandle(STD_INPUT_HANDLE);
-    GetConsoleMode(console, &orig_console);
-    atexit(disable_raw_mode);
-    DWORD new_console = orig_console;
-    new_console &= ~(ENABLE_ECHO_INPUT | ENABLE_LINE_INPUT);
-    SetConsoleMode(console, &new_console);
-    #else
+    #ifndef _WIN32
     tcgetattr(STDIN_FILENO, &orig_termios);
     atexit(disable_raw_mode);
     struct termios raw = orig_termios;
@@ -371,6 +360,14 @@ int kbhit() {
     }
     return 0;
 
+    #endif
+}
+
+int getch(){
+    #ifdef _WIN32
+        return _getch();
+    #else
+        return getchar();
     #endif
 }
 
