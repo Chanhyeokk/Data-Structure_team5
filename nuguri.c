@@ -10,6 +10,7 @@
 #include <windows.h> //windiw api
 #include <conio.h>  // window kbhit
 #else
+struct termios orig_termios;
 #endif
 // 맵 및 게임 요소 정의 (수정된 부분)
 #define MAP_WIDTH 40  // 맵 너비를 40으로 변경
@@ -45,11 +46,6 @@ Enemy enemies[MAX_ENEMIES];
 int enemy_count = 0;
 Coin coins[MAX_COINS];
 int coin_count = 0;
-
-// 터미널 설정
-#ifdef _WIN32
-struct termios orig_termios;
-#endif
 
 // 함수 선언
 void disable_raw_mode();
@@ -103,6 +99,7 @@ int main() {
         platform_sleep(90);  //usleep(90000);
 
         if (map[stage][player_y][player_x] == 'E') {
+            play_sound(2);
             stage++;
             score += 100;
             if (stage < MAX_STAGES) {
@@ -288,6 +285,7 @@ void move_player(char input) {
             if (!is_jumping && (floor_tile == '#' || on_ladder)) {
                 is_jumping = 1;
                 velocity_y = -2;
+                play_sound(3);
             }
             break;
     }
@@ -346,6 +344,7 @@ void check_collisions() {
     for (int i = 0; i < enemy_count; i++) {
         if (player_x == enemies[i].x && player_y == enemies[i].y) {
             score = (score > 50) ? score - 50 : 0;
+            play_sound(0)
             init_stage();
             return;
         }
@@ -387,7 +386,7 @@ int kbhit() {
 
 
 void platform_sleep(int milliseconds){
-    #ifdef
+    #ifdef _WIN32
     Sleep(milliseconds); //win -> ms 당위
     #else
     usleep(milliseconds * 1000); // linux/mac 마이크로초 단위
@@ -403,16 +402,16 @@ void play_sound(int type){
 
     switch (type)
     {
-    case 0;
+    case 0:
         freq = 200; duration =150; 
         break;
-    case 1;
+    case 1:
         freq = 700; duration =50; 
         break;
-    case 2;
+    case 2:
         freq = 800; duration =100; 
         break;
-    case 3;
+    case 3:
         freq = 500; duration =30; 
         break;
     default:
@@ -423,6 +422,6 @@ void play_sound(int type){
     Beep(freq, duration);
     #else
     printf("\a");
-    fflush(sfdout);
+    fflush(stdout);
     #endif
 }
