@@ -124,7 +124,7 @@ int main() {
 
         update_game(c);
         draw_game();
-        platform_sleep(90);  //usleep(90000);
+        usleep(80000);
 
         if (map[stage][player_y][player_x] == 'E') {
             play_sound(2);
@@ -150,13 +150,11 @@ int main() {
 #ifndef _WIN32
 void disable_raw_mode() { tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios); }
 void enable_raw_mode() {
-    #ifdef _WIN32
     tcgetattr(STDIN_FILENO, &orig_termios);
     atexit(disable_raw_mode);
     struct termios raw = orig_termios;
     raw.c_lflag &= ~(ECHO | ICANON);
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
-    #endif
 }
 #endif
 
@@ -365,17 +363,11 @@ void move_enemies() {
 }
 
 // 충돌 감지 로직
-void check_collisions() {
-    for (int i = 0; i < enemy_count; i++) {
-        if (player_x == enemies[i].x && player_y == enemies[i].y) {
-            score = (score > 50) ? score - 50 : 0;
-            play_sound(0)
-
-
 void check_collisions(){
     for(int i=0;i<enemy_count;i++)
         if(player_x==enemies[i].x && player_y==enemies[i].y){
             mogsum--;
+            play_sound(0);
             
             if(mogsum <= 0) {
                 #ifdef _WIN32
@@ -392,18 +384,13 @@ void check_collisions(){
             return;
 
         }
-    }
     for (int i = 0; i < coin_count; i++) {
         if (!coins[i].collected && player_x == coins[i].x && player_y == coins[i].y) {
             coins[i].collected = 1;
             score += 20;
             play_sound(1);
-
-    for(int i=0;i<coin_count;i++)
-        if(!coins[i].collected && player_x==coins[i].x && player_y==coins[i].y){
-            coins[i].collected=1;
-            score+=20;
         }
+    }
 }
 
 
@@ -428,16 +415,6 @@ int kbhit(){
     }
     return 0;
 #endif
-}
-
-
-
-void platform_sleep(int milliseconds){
-    #ifdef _WIN32
-    Sleep(milliseconds); //win -> ms 당위
-    #else
-    usleep(milliseconds * 1000); // linux/mac 마이크로초 단위
-    #endif
 }
 
 void play_sound(int type){
