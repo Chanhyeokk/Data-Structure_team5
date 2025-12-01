@@ -6,6 +6,11 @@
 #include <fcntl.h>
 #include <time.h>
 
+#ifdef _WIN32
+#include <windows.h> //windiw api
+#include <conio.h>  // window kbhit
+#else
+#endif
 // 맵 및 게임 요소 정의 (수정된 부분)
 #define MAP_WIDTH 40  // 맵 너비를 40으로 변경
 #define MAP_HEIGHT 20
@@ -42,7 +47,9 @@ Coin coins[MAX_COINS];
 int coin_count = 0;
 
 // 터미널 설정
+#ifdef _WIN32
 struct termios orig_termios;
+#endif
 
 // 함수 선언
 void disable_raw_mode();
@@ -59,6 +66,7 @@ void play_sound(int type);
 // type 1 : coin collect
 // type 2 : stage clear
 // type 3 : jump
+void platform_sleep(int milliseconds);
 int kbhit();
 
 int main() {
@@ -92,7 +100,7 @@ int main() {
 
         update_game(c);
         draw_game();
-        usleep(90000);
+        platform_sleep(90);  //usleep(90000);
 
         if (map[stage][player_y][player_x] == 'E') {
             stage++;
@@ -112,15 +120,20 @@ int main() {
     return 0;
 }
 
-
 // 터미널 Raw 모드 활성화/비활성화
-void disable_raw_mode() { tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios); }
+void disable_raw_mode() {
+    #ifdef
+     tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios);
+    #endif 
+}
 void enable_raw_mode() {
+    #ifdef _WIN32
     tcgetattr(STDIN_FILENO, &orig_termios);
     atexit(disable_raw_mode);
     struct termios raw = orig_termios;
     raw.c_lflag &= ~(ECHO | ICANON);
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
+    #endif
 }
 
 // map 파일을 읽어서, 스테이지별로 맵 크기를 저장하기 위한 공간
@@ -341,12 +354,16 @@ void check_collisions() {
         if (!coins[i].collected && player_x == coins[i].x && player_y == coins[i].y) {
             coins[i].collected = 1;
             score += 20;
+            play_sound(1);
         }
     }
 }
 
 // 비동기 키보드 입력 확인
 int kbhit() {
+#ifdef _WIN32
+    return _kbhit();
+#else
     struct termios oldt, newt;
     int ch;
     int oldf;
@@ -364,15 +381,48 @@ int kbhit() {
         return 1;
     }
     return 0;
+#endif
 }
 
 
 
-
-
+void platform_sleep(int milliseconds){
+    #ifdef
+    Sleep(milliseconds); //win -> ms 당위
+    #else
+    usleep(milliseconds * 1000); // linux/mac 마이크로초 단위
+    #endif
+}
 
 void play_sound(int type){
     // os 구분 처리
     // win -> beep()
     // mac/linux -> terminal or system('afplay')
+    int freq = 0;
+    int duration = 0;
+
+    switch (type)
+    {
+    case 0;
+        freq = 200; duration =150; 
+        break;
+    case 1;
+        freq = 700; duration =50; 
+        break;
+    case 2;
+        freq = 800; duration =100; 
+        break;
+    case 3;
+        freq = 500; duration =30; 
+        break;
+    default:
+        return;
+    }
+
+    #ifdef _WIN32
+    Beep(freq, duration);
+    #else
+    printf("\a");
+    fflush(sfdout);
+    #endif
 }
