@@ -1,17 +1,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-#include <termios.h>
-#include <fcntl.h>
 #include <time.h>
 
 #ifdef _WIN32
 #include <windows.h> //windiw api
 #include <conio.h>  // window kbhit
 #else
+#include <unistd.h>
+#include <termios.h>
+#include <fcntl.h>
 struct termios orig_termios;
 #endif
+
 // 맵 및 게임 요소 정의 (수정된 부분)
 #define MAP_WIDTH 40  // 맵 너비를 40으로 변경
 #define MAP_HEIGHT 20
@@ -119,7 +120,7 @@ int main() {
 
 // 터미널 Raw 모드 활성화/비활성화
 void disable_raw_mode() {
-    #ifdef
+    #ifdef _WIN32
      tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_termios);
     #endif 
 }
@@ -130,6 +131,7 @@ void enable_raw_mode() {
     struct termios raw = orig_termios;
     raw.c_lflag &= ~(ECHO | ICANON);
     tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
+    #else
     #endif
 }
 
