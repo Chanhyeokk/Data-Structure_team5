@@ -4,21 +4,14 @@
 #include <time.h>
 
 #ifdef _WIN32
-#include <conio.h>
 #include <windows.h>
-#define usleep(x) Sleep((x)/1000)
+#include <conio.h>
 #else
 #include <unistd.h>
 #include <termios.h>
 #include <fcntl.h>
 #endif
 
-#ifdef _WIN32
-#include <windows.h> //windiw api
-#include <conio.h>  // window kbhit
-#else
-struct termios orig_termios;
-#endif
 // 맵 및 게임 요소 정의 (수정된 부분)
 // define으로 선언된 정적 맵 크기 변수들 제거
 #define MAX_STAGES 2
@@ -38,7 +31,7 @@ typedef struct {
 // 전역 변수
 char*** map; // 3차원 맵 포인터
 int* stage_height; // 각 스테이지 높이와 길이 저장
-int* stage_width; 
+int* stage_width;
 
 int player_x, player_y;
 int stage = 0;
@@ -56,12 +49,13 @@ int enemy_count = 0;
 Coin coins[MAX_COINS];
 int coin_count = 0;
 
+// 터미널 설정
 #ifndef _WIN32
 struct termios orig_termios;
 #endif
 
 // 함수 선언
-void measure_map(); 
+void measure_map();
 void disable_raw_mode();
 void enable_raw_mode();
 void load_maps();
@@ -78,8 +72,16 @@ void play_sound(int type);
 // type 3 : jump
 void platform_sleep(int milliseconds);
 int kbhit();
+int getch();
+void clear_terminal();
+void sleep_time(int ms);
+void title();
+void gameover();
+void gotoxy(int x, int y);
+void gameclear();
 
 int main() {
+    title();
     srand(time(NULL));
 
 #ifdef _WIN32
@@ -111,11 +113,20 @@ int main() {
     while (!game_over && stage < MAX_STAGES && mogsum > 0) {
 
         if (kbhit()) {
-#ifdef _WIN32
-            c = _getch();
-#else
-            c = getchar();
-#endif
+            c = getch(); //getchar 윈도우, 리눅스 분리
+            if (c == 'q') {
+                game_over = 1;
+                continue;
+            }
+            if (c == '\x1b') {
+                getch(); // '['
+                switch (getch()) {
+                    case 'A': c = 'w'; break; // Up
+                    case 'B': c = 's'; break; // Down
+                    case 'C': c = 'd'; break; // Right
+                    case 'D': c = 'a'; break; // Left
+                }
+            }
         } else {
             c = '\0';
         }
@@ -124,8 +135,8 @@ int main() {
 
         update_game(c);
         draw_game();
-        usleep(80000);
-
+        sleep_time(90);
+        
         if (map[stage][player_y][player_x] == 'E') {
             play_sound(2);
             stage++;
@@ -133,9 +144,8 @@ int main() {
             if (stage < MAX_STAGES) {
                 init_stage();
             } else {
-                printf("축하합니다! 모든 스테이지 클리어했습니다!\n");
-                printf("최종 점수: %d\n", score);
-                break;
+                game_over = 1;
+                gameclear();
             }
         }
     }
@@ -258,12 +268,7 @@ void init_stage() {
 
 // 게임 화면 그리기
 void draw_game() {
-#ifdef _WIN32
-    system("cls");
-#else
-    printf("\x1b[2J\x1b[H");
-#endif
-
+    clear_terminal();
     printf("Stage: %d | Score: %d\n", stage + 1, score);
     printf("조작: ← → (이동), ↑ ↓ (사다리), Space (점프), q (종료)\n");
     printf("목숨: %d\n", mogsum); // 목숨
@@ -392,30 +397,128 @@ void check_collisions(){
         }
     }
 }
+//화면 클리어
+void clear_terminal(){
+    #ifdef _WIN32
+        system("cls");
+    #else
+        printf("\x1b[2J\x1b[H");
+    #endif
+}
 
+//대기 시간
+void sleep_time(int ms){
+    #ifdef _WIN32
+        Sleep(ms); 
+    #else
+        usleep(ms * 1000);
+    #endif
+}
 
-int kbhit(){
-#ifdef _WIN32
-    return _kbhit();
-#else
-    struct termios oldt,newt;
-    int ch,oldf;
-    tcgetattr(STDIN_FILENO,&oldt);
-    newt=oldt;
-    newt.c_lflag &= ~(ICANON|ECHO);
-    tcsetattr(STDIN_FILENO,TCSANOW,&newt);
-    oldf=fcntl(STDIN_FILENO,F_GETFL,0);
-    fcntl(STDIN_FILENO,F_SETFL,oldf|O_NONBLOCK);
-    ch=getchar();
-    tcsetattr(STDIN_FILENO,TCSANOW,&oldt);
-    fcntl(STDIN_FILENO,F_SETFL,oldf);
-    if(ch!=EOF){
-        ungetc(ch,stdin);
+// 비동기 키보드 입력 확인
+int kbhit() {
+    #ifdef _WIN32
+        return _kbhit();
+    
+    #else
+    struct termios oldt, newt;
+    int ch;
+    int oldf;
+    tcgetattr(STDIN_FILENO, &oldt);
+    newt = oldt;
+    newt.c_lflag &= ~(ICANON | ECHO);
+    tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+    oldf = fcntl(STDIN_FILENO, F_GETFL, 0);
+    fcntl(STDIN_FILENO, F_SETFL, oldf | O_NONBLOCK);
+    ch = getchar();
+    tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
+    fcntl(STDIN_FILENO, F_SETFL, oldf);
+    if(ch != EOF) {
+        ungetc(ch, stdin);
         return 1;
     }
     return 0;
+
+    #endif
+}
+
+int getch(){
+    #ifdef _WIN32
+        return _getch();
+    #else
+        return getchar();
+    #endif
+}
+
+void title(){
+    printf("\n\n");
+	printf("\n            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
+	printf("\n            ┃                            ┃");
+	printf("\n            ┃         Nuguri game        ┃");
+	printf("\n            ┃                            ┃");
+	printf("\n            ┃                            ┃");
+	printf("\n            ┃    Press enter to start    ┃");
+	printf("\n            ┃                            ┃");
+	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
+    getchar();
+}
+
+void gotoxy(int x, int y) {
+#ifdef _WIN32
+    HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);
+    COORD position = {x - 1, y-1};
+    SetConsoleCursorPosition(console, position);
+#else
+    printf("\033[%d;%dH", y, x);
 #endif
 }
+
+void gameover(){
+    char c; //재도전, 종료 선택
+    while(1){
+    clear_terminal();
+    disable_raw_mode();
+    printf("\n            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃               GAME OVER               ┃");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃      생명력을 모두 소진하였습니다.    ┃");
+	printf("\n            ┃                       점수 : %d        ┃", score);
+	printf("\n            ┃     다시 도전하시겠습니까?(y/n) :     ┃");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
+    gotoxy(49,9);
+    scanf(" %c", &c);
+    if(c == 'y' || c == 'Y'){
+        mogsum = 3;
+        score = 0;
+        enable_raw_mode();
+        return;
+    }
+    else if (c == 'n' || c == 'n'){
+        exit(0);
+    }
+    else continue;
+    }
+}
+
+void gameclear(){
+    clear_terminal();
+    printf("\n            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃              GAME CLEAR!!!            ┃");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┃               축하합니다!             ┃");
+	printf("\n            ┃    모든 스테이지를 클리어했습니다!    ┃");
+	printf("\n            ┃               최종 점수 : %d           ┃", score);
+	printf("\n            ┃                                       ┃");
+	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
+  
+  getch();
+}
+
 
 void play_sound(int type){
     // os 구분 처리
