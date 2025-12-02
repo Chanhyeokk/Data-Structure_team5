@@ -375,14 +375,7 @@ void check_collisions(){
             play_sound(0);
             
             if(mogsum <= 0) {
-                #ifdef _WIN32
-                    system("cls");
-                #else
-                    printf("\x1b[2J\x1b[H");
-                #endif
-                    printf("게임 종료\n");
-                    printf("점수: %d\n", score);
-                    exit(0);
+                gameover();
             }
 
             init_stage();
@@ -477,7 +470,9 @@ void gameover(){
     char c; //재도전, 종료 선택
     while(1){
     clear_terminal();
+#ifndef _WIN32
     disable_raw_mode();
+#endif
     printf("\n            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┃               GAME OVER               ┃");
@@ -493,7 +488,9 @@ void gameover(){
     if(c == 'y' || c == 'Y'){
         mogsum = 3;
         score = 0;
+#ifndef _WIN32
         enable_raw_mode();
+#endif
         return;
     }
     else if (c == 'n' || c == 'n'){
