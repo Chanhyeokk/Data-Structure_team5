@@ -84,11 +84,6 @@ int main() {
     title();
     srand(time(NULL));
 
-#ifdef _WIN32
-    system("cls");
-#else
-    enable_raw_mode();
-#endif
     // 맵 길이 높이를 측정하기 전에, 스테이지 수만큼 메모리를 할당
     stage_height = (int*)malloc(sizeof(int) * MAX_STAGES);
     stage_width = (int*)malloc(sizeof(int) * MAX_STAGES);
@@ -101,11 +96,7 @@ int main() {
 
     printf("게임 준비 완료! 아무 키나 누르면 시작!\n");
     while (!kbhit()) {}
-#ifdef _WIN32
-    _getch();
-#else
-    getchar();
-#endif
+	getch();
 
     char c = '\0';
     int game_over = 0;
@@ -394,6 +385,7 @@ void check_collisions(){
 void clear_terminal(){
     #ifdef _WIN32
         system("cls");
+		gotoxy(1, 1);
     #else
         printf("\x1b[2J\x1b[H");
     #endif
