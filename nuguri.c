@@ -84,20 +84,17 @@ int main() {
     title();
     srand(time(NULL));
 
+    clear_terminal();
+
     // 맵 길이 높이를 측정하기 전에, 스테이지 수만큼 메모리를 할당
     stage_height = (int*)malloc(sizeof(int) * MAX_STAGES);
     stage_width = (int*)malloc(sizeof(int) * MAX_STAGES);
     // 맵 길이를 측정함
     measure_map();
-    printf("프로그램 시작됨!\n");
 
     load_maps();
     init_stage();
-
-    printf("게임 준비 완료! 아무 키나 누르면 시작!\n");
-    while (!kbhit()) {}
-	getch();
-
+    
     char c = '\0';
     int game_over = 0;
 
@@ -377,6 +374,7 @@ void check_collisions(){
             play_sound(0);
             
             if(mogsum <= 0) {
+                clear_terminal();
                 gameover();
             }
 
@@ -482,7 +480,7 @@ void gameover(){
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┃      생명력을 모두 소진하였습니다.    ┃");
-	printf("\n            ┃                       점수 : %d        ┃", score);
+	printf("\n            ┃                       점수 :%4d      ┃", score);
 	printf("\n            ┃     다시 도전하시겠습니까?(y/n) :     ┃");
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
@@ -496,7 +494,8 @@ void gameover(){
 #endif
         return;
     }
-    else if (c == 'n' || c == 'n'){
+    else if (c == 'n' || c == 'N'){
+        clear_terminal();
         exit(0);
     }
     else continue;
@@ -512,7 +511,7 @@ void gameclear(){
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┃               축하합니다!             ┃");
 	printf("\n            ┃    모든 스테이지를 클리어했습니다!    ┃");
-	printf("\n            ┃               최종 점수 : %d           ┃", score);
+	printf("\n            ┃               최종 점수 :%4d           ┃", score);
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
   
