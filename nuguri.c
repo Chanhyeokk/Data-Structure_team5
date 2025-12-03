@@ -336,12 +336,21 @@ void move_player(char input){
                     is_jumping = 0;     
                 }
             }
-            else { // 아래로 낙하 시
-                if(next_y<stage_height[stage] && map[stage][next_y][player_x] != '#') {
+            else { // 아래로 낙하 시 바닥 충돌 체크
+                int is_floor = 0; // 경로에 #가 있는지 나타내는 변수
+                for (int y = player_y + 1; y <= next_y; y++) { // 한칸 아래에서, 목표 위치까지. 
+                    // 경로 사이에 바닥(#)이 있는지 검사
+                    if (map[stage][y][player_x] == '#') {
+                        player_y = y - 1; // 있으면 바닥의 한칸 위에 플레이어를 위치
+                        is_jumping = 0;   
+                        velocity_y = 0;   
+                        is_floor = 1;    // 경로에 #이 있으니 1로 변경
+                        break; 
+                    }
+                }
+                // 경로에 #이 없었다면 목표 위치로 이동
+                if (!is_floor) {
                     player_y = next_y;
-                } else {
-                    is_jumping = 0;
-                    velocity_y = 0;
                 }
             }
 
