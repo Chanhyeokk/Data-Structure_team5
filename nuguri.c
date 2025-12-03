@@ -329,16 +329,27 @@ void move_player(char input){
     } else {
         if(is_jumping){
             next_y = player_y + velocity_y;
-            if(next_y<0) next_y=0;
-            velocity_y++;
-
-            if(next_y<stage_height[stage])
-                player_y = next_y;
-
-            if(map[stage][player_y+1][player_x]=='#'){
-                is_jumping=0;
-                velocity_y=0;
+            
+            // 위로 이동 시 천장 충돌 체크
+            if(velocity_y<0){
+                if(next_y>=0 && map[stage][next_y][player_x] != '#') {
+                    player_y = next_y;
+                } else {
+                    velocity_y = 0;
+                    is_jumping = 0;     
+                }
             }
+            else { // 아래로 낙하 시
+                if(next_y<stage_height[stage] && map[stage][next_y][player_x] != '#') {
+                    player_y = next_y;
+                } else {
+                    is_jumping = 0;
+                    velocity_y = 0;
+                }
+            }
+
+            velocity_y++; // 중력 증가
+
         } else {
             if(floor_tile!='#' && floor_tile!='H')
                 player_y++;
