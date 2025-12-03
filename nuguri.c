@@ -547,11 +547,10 @@ void gameclear(){
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┃               축하합니다!             ┃");
 	printf("\n            ┃    모든 스테이지를 클리어했습니다!    ┃");
-	printf("\n            ┃               최종 점수 :%4d           ┃", score);
+	printf("\n            ┃               최종 점수 :%4d         ┃", score);
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
-  
-  getch();
+    printf("\n");
 }
 
 
