@@ -13,7 +13,8 @@
 
 ### Windows
 1.  `MSYS2 MinGW 64-bit` 터미널을 엽니다.
-2.  `make` 명령어에 `-f Makefile.win` 옵션을 붙여 실행합니다.
+2.  너구리게임 파일이 있는 디렉토리로 이동합니다.
+3.  `make` 명령어에 `-f Makefile.win` 옵션을 붙여 실행합니다.
 
     ```bash
     # 컴파일
@@ -25,7 +26,8 @@
 
 ### macOS / Linux
 1.  `터미널`(Terminal)을 엽니다.
-2.  `make` 명령어에 `-f Makefile.mac` 옵션을 붙여 실행합니다.
+2.  너구리게임 파일이 있는 디렉토리로 이동합니다.
+3.  `make` 명령어에 `-f Makefile.mac` 옵션을 붙여 실행합니다.
 
     ```bash
     # 컴파일
