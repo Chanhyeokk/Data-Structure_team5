@@ -81,6 +81,13 @@ void gotoxy(int x, int y);
 void gameclear();
 
 int main() {
+    /* window 버전 분리 */
+#ifdef _WIN32
+    /* 윈도우 텍스트 깨짐 현상 픽스 - 출력 인코딩을 'UTF-8'로 설정 */
+    SetConsoleOutputCP(65001);
+    /* 입력 인코딩을 'UTF-8'로 설정 */
+    SetConsoleCP(65001);
+#endif
     title();
     srand(time(NULL));
 
@@ -106,6 +113,18 @@ int main() {
                 game_over = 1;
                 continue;
             }
+
+#ifdef _WIN32
+            if (c == -32 || c == 0) { 
+                c = getch(); 
+                switch (c) {
+                    case 72: c = 'w'; break; // Up
+                    case 80: c = 's'; break; // Down
+                    case 75: c = 'a'; break; // Left
+                    case 77: c = 'd'; break; // Right
+                }
+            }
+#else
             if (c == '\x1b') {
                 getch(); // '['
                 switch (getch()) {
@@ -115,6 +134,7 @@ int main() {
                     case 'D': c = 'a'; break; // Left
                 }
             }
+#endif
         } else {
             c = '\0';
         }
