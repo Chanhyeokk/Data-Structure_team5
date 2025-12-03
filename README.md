@@ -1,13 +1,44 @@
 # Data-Structure_team5
-- https://github.com/Chanhyeokk/Data-Structure_team5
 
-## 구성원
+## 1. 구성원
 - 20223137 / 정찬혁
 - 20222016 / 정원제
 - 20243110 / 서효린
 - 20253157 / 강지훈
 
-## 개발 중 발생 OS 호완성 문제와 해결 과정
+## 2. GitHub 주소
+- https://github.com/Chanhyeokk/Data-Structure_team5
+
+## 3. OS 환경에 따른 컴파일 방법
+
+### Windows
+1.  `MSYS2 MinGW 64-bit` 터미널을 엽니다.
+2.  `make` 명령어에 `-f Makefile.win` 옵션을 붙여 실행합니다.
+
+    ```bash
+    # 컴파일
+    make -f Makefile.win
+
+    # 실행
+    ./Diablo.exe
+    ```
+
+### macOS / Linux
+1.  `터미널`(Terminal)을 엽니다.
+2.  `make` 명령어에 `-f Makefile.mac` 옵션을 붙여 실행합니다.
+
+    ```bash
+    # 컴파일
+    make -f Makefile.mac
+
+    # 실행
+    ./Diablo
+    ```
+
+## 4. 구현 기능 리스트 및 게임 스크린샷
+
+
+## 5. 개발 중 발생 OS 호완성 문제와 해결 과정
 **1. usleep() 함수 Window 호완성 문제**
 - usleep() 함수는 마이크로초 단위로 대기하는 리눅스 함수
 - Window 에서는 밀리초 단위로 대기하는 Sleep() 함수
