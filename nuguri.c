@@ -331,6 +331,9 @@ void move_player(char input){
         case 's': if (on_ladder && (player_y + 1 < stage_height[stage]) && map[stage][player_y + 1][player_x] != '#') next_y++; break;
         case ' ':
             if(!is_jumping && (floor_tile=='#' || on_ladder)){
+                if (player_y > 0 && map[stage][player_y - 1][player_x] == '#' && map[stage][player_y][player_x] != 'H') {
+                    break; //머리가 막혀있고 사다리가 아닌경우 점프 x
+                }
                 is_jumping = 1;
                 velocity_y = -2;
                 play_sound(3);
