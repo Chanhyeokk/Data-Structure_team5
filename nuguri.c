@@ -85,9 +85,7 @@ int main() {
     srand(time(NULL));
 
     clear_terminal();
-#ifndef _WIN32
-    enable_raw_mode();
-#endif
+
     // 맵 길이 높이를 측정하기 전에, 스테이지 수만큼 메모리를 할당
     stage_height = (int*)malloc(sizeof(int) * MAX_STAGES);
     stage_width = (int*)malloc(sizeof(int) * MAX_STAGES);
@@ -328,16 +326,27 @@ void move_player(char input){
     } else {
         if(is_jumping){
             next_y = player_y + velocity_y;
-            if(next_y<0) next_y=0;
-            velocity_y++;
-
-            if(next_y<stage_height[stage])
-                player_y = next_y;
-
-            if(map[stage][player_y+1][player_x]=='#'){
-                is_jumping=0;
-                velocity_y=0;
+            
+            // 위로 이동 시 천장 충돌 체크
+            if(velocity_y<0){
+                if(next_y>=0 && map[stage][next_y][player_x] != '#') {
+                    player_y = next_y;
+                } else {
+                    velocity_y = 0;
+                    is_jumping = 0;     
+                }
             }
+            else { // 아래로 낙하 시
+                if(next_y<stage_height[stage] && map[stage][next_y][player_x] != '#') {
+                    player_y = next_y;
+                } else {
+                    is_jumping = 0;
+                    velocity_y = 0;
+                }
+            }
+
+            velocity_y++; // 중력 증가
+
         } else {
             if(floor_tile!='#' && floor_tile!='H')
                 player_y++;
@@ -385,6 +394,7 @@ void check_collisions(){
 void clear_terminal(){
     #ifdef _WIN32
         system("cls");
+		gotoxy(1, 1);
     #else
         printf("\x1b[2J\x1b[H");
     #endif
@@ -461,7 +471,9 @@ void gameover(){
     char c; //재도전, 종료 선택
     while(1){
     clear_terminal();
+#ifndef _WIN32
     disable_raw_mode();
+#endif
     printf("\n            ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓");
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┃               GAME OVER               ┃");
@@ -477,7 +489,9 @@ void gameover(){
     if(c == 'y' || c == 'Y'){
         mogsum = 3;
         score = 0;
+#ifndef _WIN32
         enable_raw_mode();
+#endif
         return;
     }
     else if (c == 'n' || c == 'N'){
