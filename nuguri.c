@@ -468,7 +468,7 @@ void gameover(){
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┃      생명력을 모두 소진하였습니다.    ┃");
-	printf("\n            ┃                       점수 : %d        ┃", score);
+	printf("\n            ┃                       점수 :%4d      ┃", score);
 	printf("\n            ┃     다시 도전하시겠습니까?(y/n) :     ┃");
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
@@ -480,7 +480,8 @@ void gameover(){
         enable_raw_mode();
         return;
     }
-    else if (c == 'n' || c == 'n'){
+    else if (c == 'n' || c == 'N'){
+        clear_terminal();
         exit(0);
     }
     else continue;
