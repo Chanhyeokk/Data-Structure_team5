@@ -331,9 +331,6 @@ void move_player(char input){
         case 's': if (on_ladder && (player_y + 1 < stage_height[stage]) && map[stage][player_y + 1][player_x] != '#') next_y++; break;
         case ' ':
             if(!is_jumping && (floor_tile=='#' || on_ladder)){
-                if (player_y > 0 && map[stage][player_y - 1][player_x] == '#' && map[stage][player_y][player_x] != 'H') {
-                    break; //머리가 막혀있고 사다리가 아닌경우 점프 x
-                }
                 is_jumping = 1;
                 velocity_y = -2;
                 play_sound(3);
@@ -355,15 +352,24 @@ void move_player(char input){
             
             // 위로 이동 시 천장 충돌 체크
             if(velocity_y<0){
+                int is_ceiling = 0; //천장 체크 변수
                 for (int y = player_y - 1; y >= next_y; y--) { // 현재 위치에서 목표 위치까지
-                    if(next_y>=0 && map[stage][next_y][player_x] != '#') { 
-                        player_y = next_y; //천장이 없다면 이동
-                    } else if (map[stage][y][player_x] == '#') {
-                        player_y = y + 1; // 천장이 있으면 천장의 한칸 아래까지 이동
-                        is_jumping = 0;   
-                        velocity_y = 0;
-                        break; 
+                    if(next_y>=0 && map[stage][y][player_x] == '#') { //천장 검사
+                        if(!(map[stage][player_y][player_x] == 'H' && map[stage][next_y][player_x] != '#')){ //사다리에서는 천장 위로 올라가야 하므로 통과
+                            player_y = y + 1; // 목표 위치 사이에 천장이 있다면 천장 아래까지 점프
+                            is_jumping = 0;   
+                            velocity_y = 0;
+                            is_ceiling = 1;
+                        }
+                        break;
                     }
+                    if(map[stage][y][player_x] == 'C'){ //경로에 코인이 있다면
+                        player_y--; //한 칸씩 이동하여 충돌 검사
+                        check_collisions();
+                    }
+                }
+                if(!is_ceiling) {
+                    player_y = next_y;
                 }
             }
             else { // 아래로 낙하 시 바닥 충돌 체크
@@ -377,14 +383,17 @@ void move_player(char input){
                         is_floor = 1;    // 경로에 #이 있으니 1로 변경
                         break; 
                     }
+                    if (map[stage][y][player_x] == 'C'){
+                        player_y++;
+                        check_collisions();
+                    }
                 }
                 // 경로에 #이 없었다면 목표 위치로 이동
                 if (!is_floor) {
                     player_y = next_y;
                 }
             }
-
-            velocity_y++; // 중력 증가
+            velocity_y++;
 
         } else {
             if(floor_tile!='#' && floor_tile!='H')
