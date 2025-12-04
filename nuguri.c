@@ -537,6 +537,7 @@ void gameover(){
     if(c == 'y' || c == 'Y'){
         mogsum = 3;
         score = 0;
+        stage = 0;
 #ifndef _WIN32
         enable_raw_mode();
 #endif
