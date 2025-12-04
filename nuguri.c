@@ -92,7 +92,9 @@ int main() {
     srand(time(NULL));
 
     clear_terminal();
-
+    #ifndef _WIN32
+        enable_raw_mode();
+    #endif
     // 맵 길이 높이를 측정하기 전에, 스테이지 수만큼 메모리를 할당
     stage_height = (int*)malloc(sizeof(int) * MAX_STAGES);
     stage_width = (int*)malloc(sizeof(int) * MAX_STAGES);
@@ -309,6 +311,7 @@ void draw_game() {
 
 void update_game(char input){
     move_player(input);
+    check_collisions(); //동시에 좌표 이동시 충돌감지를 못하여 한번더 추가하여 감지
     move_enemies();
     check_collisions();
 }
@@ -328,6 +331,9 @@ void move_player(char input){
         case 's': if (on_ladder && (player_y + 1 < stage_height[stage]) && map[stage][player_y + 1][player_x] != '#') next_y++; break;
         case ' ':
             if(!is_jumping && (floor_tile=='#' || on_ladder)){
+                if (player_y > 0 && map[stage][player_y - 1][player_x] == '#' && map[stage][player_y][player_x] != 'H') {
+                    break; //머리가 막혀있고 사다리가 아닌경우 점프 x
+                }
                 is_jumping = 1;
                 velocity_y = -2;
                 play_sound(3);
@@ -349,11 +355,15 @@ void move_player(char input){
             
             // 위로 이동 시 천장 충돌 체크
             if(velocity_y<0){
-                if(next_y>=0 && map[stage][next_y][player_x] != '#') {
-                    player_y = next_y;
-                } else {
-                    velocity_y = 0;
-                    is_jumping = 0;     
+                for (int y = player_y - 1; y >= next_y; y--) { // 현재 위치에서 목표 위치까지
+                    if(next_y>=0 && map[stage][next_y][player_x] != '#') { 
+                        player_y = next_y; //천장이 없다면 이동
+                    } else if (map[stage][y][player_x] == '#') {
+                        player_y = y + 1; // 천장이 있으면 천장의 한칸 아래까지 이동
+                        is_jumping = 0;   
+                        velocity_y = 0;
+                        break; 
+                    }
                 }
             }
             else { // 아래로 낙하 시 바닥 충돌 체크
@@ -540,11 +550,10 @@ void gameclear(){
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┃               축하합니다!             ┃");
 	printf("\n            ┃    모든 스테이지를 클리어했습니다!    ┃");
-	printf("\n            ┃               최종 점수 :%4d           ┃", score);
+	printf("\n            ┃               최종 점수 :%4d         ┃", score);
 	printf("\n            ┃                                       ┃");
 	printf("\n            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛");
-  
-  getch();
+    printf("\n");
 }
 
 
