@@ -1,0 +1,28 @@
+# 1. 컴파일러 지정
+CC = gcc
+
+# 2. 최종 실행 파일 이름
+TARGET = nuguri.exe
+
+# 3. 컴파일할 소스 파일 
+SOURCES = nuguri.c
+
+# 4. 오브젝트 파일 이름
+OBJECTS = $(SOURCES:%.c=%.o)
+
+# 5. 'make' 입력 시 실행할 기본 규칙
+all: $(TARGET)
+
+# 6. 실행 파일 생성 규칙
+#    .o 파일을 묶어서 .exe 파일을 만듬
+$(TARGET): $(OBJECTS)
+	$(CC) -o $@ $^
+
+# 7. 오브젝트 파일 생성 규칙 (컴파일)
+#    .c 파일을 .o 파일로 만듬
+%.o: %.c
+	$(CC) -c -o $@ $<
+
+clean:
+	rm -f *.o
+	rm -f $(TARGET)
